@@ -152,14 +152,59 @@ def key_code_for_token(token):
     return None
 
 
-def send_vk(vk, key_up=False):
-    if os.name != "nt":
+class KEYBDINPUT(ctypes.Structure):
+    _fields_ = [
+        ("wVk", ctypes.c_ushort),
+        ("wScan", ctypes.c_ushort),
+        ("dwFlags", ctypes.c_ulong),
+        ("time", ctypes.c_ulong),
+        ("dwExtraInfo", ctypes.c_size_t),
+    ]
+
+
+class INPUT_UNION(ctypes.Union):
+    # padding cho đủ kích thước MOUSEINPUT, sai kích thước là Windows từ chối
+    _fields_ = [("ki", KEYBDINPUT), ("padding", ctypes.c_ubyte * (32 if ctypes.sizeof(ctypes.c_void_p) == 8 else 24))]
+
+
+class INPUT(ctypes.Structure):
+    _fields_ = [("type", ctypes.c_ulong), ("union", INPUT_UNION)]
+
+
+HOTKEY_LOCK = threading.Lock()
+EXTENDED_VKS = (0xAD, 0xAE, 0xAF, 0xB0, 0xB1, 0xB2, 0xB3, 0x5B, 0x25, 0x26, 0x27, 0x28, 0x2E, 0x24, 0x23, 0x21, 0x22)
+
+
+def send_key_events(events):
+    """Gửi cả cụm nhấn + nhả trong một lần SendInput.
+
+    Gửi rời từng phím thì có lúc phím Win/Ctrl đã nhấn mà lệnh nhả bị Windows
+    chặn (cửa sổ quyền admin vừa bật lên), làm bàn phím máy tính bị kẹt.
+    """
+    arr = (INPUT * len(events))()
+    for i, (vk, key_up) in enumerate(events):
+        arr[i].type = 1
+        arr[i].union.ki.wVk = vk
+        arr[i].union.ki.dwFlags = (0x0002 if key_up else 0) | (0x0001 if vk in EXTENDED_VKS else 0)
+    return ctypes.windll.user32.SendInput(len(events), arr, ctypes.sizeof(INPUT))
+
+
+def press_keys(vks):
+    if not vks:
         return
-    flags = 0x0002 if key_up else 0x0000
-    # Extended flag for media keys and arrow/nav keys
-    if vk in (0xAD, 0xAE, 0xAF, 0xB0, 0xB1, 0xB2, 0xB3, 0x5B, 0x25, 0x26, 0x27, 0x28, 0x2E, 0x24, 0x23):
-        flags |= 0x0001
-    ctypes.windll.user32.keybd_event(vk, 0, flags, 0)
+    with HOTKEY_LOCK:
+        downs = [(vk, False) for vk in vks]
+        ups = [(vk, True) for vk in reversed(vks)]
+        sent = send_key_events(downs + ups)
+        # Lưới an toàn: phím nào vẫn còn bị giữ thì nhả lại
+        for _ in range(10):
+            time.sleep(0.03)
+            stuck = [vk for vk in vks if ctypes.windll.user32.GetAsyncKeyState(vk) & 0x8000]
+            if not stuck:
+                break
+            send_key_events([(vk, True) for vk in reversed(stuck)])
+        if sent != len(downs) + len(ups):
+            raise RuntimeError("Windows đang chặn phím tắt (có cửa sổ quyền admin ở trên cùng)")
 
 
 def send_hotkey(combo):
@@ -172,13 +217,7 @@ def send_hotkey(combo):
         vk = key_code_for_token(p)
         if vk is not None:
             vks.append(vk)
-    for vk in vks:
-        send_vk(vk, key_up=False)
-        time.sleep(0.02)
-    time.sleep(0.03)
-    for vk in reversed(vks):
-        send_vk(vk, key_up=True)
-        time.sleep(0.02)
+    press_keys(vks)
 
 
 def send_media(action_name, steps=1):
@@ -189,10 +228,7 @@ def send_media(action_name, steps=1):
         print("[SIMULATE] Media:", action_name)
         return
     for _ in range(max(1, int(steps))):
-        send_vk(vk, key_up=False)
-        time.sleep(0.02)
-        send_vk(vk, key_up=True)
-        time.sleep(0.02)
+        press_keys([vk])
 
 
 def open_folder(path):
