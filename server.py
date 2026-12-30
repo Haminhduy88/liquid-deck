@@ -21,6 +21,7 @@ PC_MONITOR = PCMonitor()
 
 # Chặn dò mã PIN: sai quá số lần cho phép thì thiết bị đó phải chờ
 PIN_MIN_LENGTH = 4
+PIN_MAX_LENGTH = 12
 PIN_MAX_FAILS = 10
 PIN_LOCK_SECONDS = 60
 PIN_FAILS = {}
@@ -115,7 +116,7 @@ def save_config(data):
 
 
 def is_valid_pin(pin):
-    return pin.isascii() and pin.isdigit() and len(pin) >= PIN_MIN_LENGTH
+    return pin.isascii() and pin.isdigit() and PIN_MIN_LENGTH <= len(pin) <= PIN_MAX_LENGTH
 
 
 def ensure_pin(cfg):
@@ -407,7 +408,7 @@ class LiquidDeckHandler(BaseHTTPRequestHandler):
                 self.send_json({"ok": False, "error": "Chỉ lưu cấu hình được từ máy tính chạy server (localhost)"}, code=403)
                 return
             if not is_valid_pin(str(payload.get("pin", "")).strip()):
-                self.send_json({"ok": False, "error": "Mã PIN phải là số, ít nhất %d chữ số" % PIN_MIN_LENGTH}, code=400)
+                self.send_json({"ok": False, "error": "Mã PIN phải là số, từ %d đến %d chữ số" % (PIN_MIN_LENGTH, PIN_MAX_LENGTH)}, code=400)
                 return
             try:
                 save_config(payload)
