@@ -2,9 +2,11 @@ import ctypes
 import hmac
 import json
 import os
+import secrets
 import socket
 import subprocess
 import sys
+import threading
 import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -16,6 +18,13 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
 START_TIME = time.time()
 PC_MONITOR = PCMonitor()
+
+# Chặn dò mã PIN: sai quá số lần cho phép thì thiết bị đó phải chờ
+PIN_MIN_LENGTH = 4
+PIN_MAX_FAILS = 10
+PIN_LOCK_SECONDS = 60
+PIN_FAILS = {}
+PIN_LOCK = threading.Lock()
 
 # Windows virtual-key codes for zero-dependency hotkey & media control
 VK_MAP = {
@@ -103,6 +112,21 @@ def save_config(data):
     with open(tmp_path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
     os.replace(tmp_path, CONFIG_PATH)
+
+
+def is_valid_pin(pin):
+    return pin.isascii() and pin.isdigit() and len(pin) >= PIN_MIN_LENGTH
+
+
+def ensure_pin(cfg):
+    """Chưa có mã PIN hợp lệ thì tự tạo mã 6 số và lưu vào config.json."""
+    pin = str(cfg.get("pin", "")).strip()
+    if is_valid_pin(pin):
+        return pin
+    pin = "%06d" % secrets.randbelow(1000000)
+    cfg["pin"] = pin
+    save_config(cfg)
+    return pin
 
 
 def get_local_ip():
@@ -271,10 +295,23 @@ class LiquidDeckHandler(BaseHTTPRequestHandler):
     def check_pin(self, payload):
         cfg = load_config()
         required_pin = str(cfg.get("pin", "")).strip()
-        if not required_pin:
-            return True
+        if not is_valid_pin(required_pin):
+            return False
         provided = str(payload.get("pin", self.headers.get("X-Deck-Pin", ""))).strip()
-        return hmac.compare_digest(provided.encode("utf-8"), required_pin.encode("utf-8"))
+        client_ip = self.client_address[0]
+        now = time.time()
+        with PIN_LOCK:
+            fails, last = PIN_FAILS.get(client_ip, (0, 0))
+            if now - last > PIN_LOCK_SECONDS:
+                fails = 0
+            if fails >= PIN_MAX_FAILS:
+                return False
+            if hmac.compare_digest(provided.encode("utf-8"), required_pin.encode("utf-8")):
+                PIN_FAILS.pop(client_ip, None)
+                return True
+            if provided:
+                PIN_FAILS[client_ip] = (fails + 1, now)
+            return False
 
     def read_json_body(self):
         length = int(self.headers.get("Content-Length", "0"))
@@ -369,6 +406,9 @@ class LiquidDeckHandler(BaseHTTPRequestHandler):
             if not self.is_localhost():
                 self.send_json({"ok": False, "error": "Chỉ lưu cấu hình được từ máy tính chạy server (localhost)"}, code=403)
                 return
+            if not is_valid_pin(str(payload.get("pin", "")).strip()):
+                self.send_json({"ok": False, "error": "Mã PIN phải là số, ít nhất %d chữ số" % PIN_MIN_LENGTH}, code=400)
+                return
             try:
                 save_config(payload)
                 self.send_json({"ok": True, "message": "Đã lưu cấu hình thành công!"})
@@ -382,6 +422,7 @@ class LiquidDeckHandler(BaseHTTPRequestHandler):
 def main():
     cfg = load_config()
     port = int(cfg.get("port", 7788))
+    pin = ensure_pin(cfg)
     ip = get_local_ip()
     PC_MONITOR.start()
     server = ThreadingHTTPServer(("0.0.0.0", port), LiquidDeckHandler)
@@ -392,7 +433,9 @@ def main():
     print("  1. Mở Safari trên iPad (chung Wi-Fi), nhập địa chỉ:")
     print("     -> http://%s:%d" % (ip, port))
     print("")
-    print("  2. Chỉnh sửa nút bấm & đặt mã PIN trên PC Windows:")
+    print("  2. Nhập mã PIN trên iPad: %s" % pin)
+    print("")
+    print("  3. Chỉnh sửa nút bấm & đổi mã PIN trên PC Windows:")
     print("     -> http://localhost:%d/admin" % port)
     print("=" * 58)
     print("  Giữ cửa sổ này mở khi đang dùng. Nhấn Ctrl + C để tắt.")

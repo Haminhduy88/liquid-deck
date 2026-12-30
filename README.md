@@ -16,7 +16,7 @@ Biến iPad cũ (chạy được cả **iPad Air 1 · iOS 12.5.7**) thành bản
 
 - **Bảng nút bấm cảm ứng kiểu kính mờ (4 giao diện):** Tahoe, Aurora, Sunset, Obsidian, kèm nút giảm sáng dùng ban đêm.
 - **7 loại lệnh điều khiển PC Windows:** mở phần mềm (`.exe`), mở trang web, mở thư mục, gửi tổ hợp phím tắt (`ctrl+c`, `win+shift+s`, `alt+tab`...), lệnh hệ thống (khóa máy, chụp màn hình, Task Manager...), chạy lệnh CMD, và thanh Dock điều khiển nhạc/âm lượng nổi ở đáy màn hình.
-- **Trang chỉnh nút trực tiếp trên PC (`/admin`):** thêm/xóa trang, đổi màu, đổi biểu tượng, đặt mã PIN bảo vệ. Trang `/admin` chỉ mở được trên chính máy tính chạy server (`localhost`) để người cùng Wi-Fi không vào sửa bậy.
+- **Trang chỉnh nút trực tiếp trên PC (`/admin`):** thêm/xóa trang, đổi màu, đổi biểu tượng, đổi mã PIN. Trang `/admin` chỉ mở được trên chính máy tính chạy server (`localhost`) để người cùng Wi-Fi không vào sửa bậy.
 - **Tab PC Monitor:** xem trực tiếp % CPU, RAM, GPU (NVIDIA), dung lượng ổ cứng, tốc độ mạng, cửa sổ đang mở và các app đang ăn tài nguyên nhiều nhất.
 - **Viết JS chuẩn ES5:** chạy mượt trên Safari đời cũ (iOS 12.5.7 trở lên), vuốt trái/phải đổi trang ngay trên màn hình cảm ứng.
 
@@ -53,9 +53,10 @@ pip install -r requirements.txt
 1. Tải repo này về (bấm nút **Code → Download ZIP** rồi giải nén vào một thư mục cố định, ví dụ `D:\LiquidDeck`).
 2. Nhấp đúp file **`Start_LiquidDeck.bat`**.
 3. Windows Firewall hiện bảng hỏi quyền mạng thì bấm **Allow access** (chọn mạng Private).
-4. Cửa sổ màu đen sẽ hiện 2 địa chỉ:
-   - Mở trên **iPad:** `http://192.168.x.x:7788`
-   - Mở trên **PC để chỉnh nút & đặt PIN:** `http://localhost:7788/admin`
+4. Cửa sổ màu đen sẽ hiện:
+   - Địa chỉ mở trên **iPad:** `http://192.168.x.x:7788`
+   - **Mã PIN** 6 số, tự tạo ở lần chạy đầu. iPad hỏi thì nhập một lần, lần sau nó tự nhớ.
+   - Địa chỉ mở trên **PC để chỉnh nút & đổi PIN:** `http://localhost:7788/admin`
 
 ### Bước 3: Chạy full màn hình như app thật trên iPad
 1. Trên iPad mở **Safari**, gõ đúng địa chỉ `http://192.168.x.x:7788` mà PC vừa hiện.
@@ -63,7 +64,9 @@ pip install -r requirements.txt
 3. Bấm nút **Chia sẻ (Share)** trên thanh Safari → **Thêm vào Màn hình chính (Add to Home Screen)** → **Thêm**.
 4. Từ sau cứ mở bằng icon **LiquidDeck** ngoài màn hình chính là mất hẳn thanh địa chỉ Safari.
 
-*Mẹo:* Vào **Cài đặt → Màn hình & Độ sáng → Tự động khóa → Không (Never)** nếu ae đặt iPad cố định trên bàn. Dùng ở quán cà phê hay công ty thì mở `http://localhost:7788/admin` đặt thêm **mã PIN** cho an toàn.
+*Mẹo:* Vào **Cài đặt → Màn hình & Độ sáng → Tự động khóa → Không (Never)** nếu ae đặt iPad cố định trên bàn.
+
+*Lưu ý an toàn:* nút bấm trên iPad chạy lệnh thật trên máy tính, nên mã PIN là bắt buộc. Đừng đưa mã cho người lạ. Mã nằm trong `config.json`, chia sẻ file này cho người khác thì xóa mã trước.
 
 ---
 
@@ -112,12 +115,12 @@ Mấy món lặt vặt đi kèm để đi dây và dựng iPad cũ cho gọn bà
 - Custom pages & buttons edited from `http://localhost:7788/admin` (localhost-only)
 - Actions: launch Windows apps, URLs, folders, hotkeys, media keys, system shortcuts, CMD commands
 - Live PC Monitor tab: CPU, RAM, NVIDIA GPU, drives, network speed, foreground window, top apps
-- Optional PIN lock for shared networks
+- Required PIN: a 6-digit code is generated on first run and shown in the server window
 
 ### How to run (Windows)
 1. Install Python 3 (check **Add Python to PATH**).
 2. *(Optional, for full CPU/network/top-apps stats)* run `pip install -r requirements.txt`.
-3. Double-click `Start_LiquidDeck.bat` and open the printed `http://<PC-IP>:7788` URL in Safari on your iPad.
+3. Double-click `Start_LiquidDeck.bat` and open the printed `http://<PC-IP>:7788` URL in Safari on your iPad, then enter the PIN shown in the server window.
 4. 3D-printable iPad Air 1 stand: [iPad Air 1 Case with Adjustable Desk Stand on MakerWorld](https://makerworld.com/en/models/3970006-ipad-air-1-case-with-adjustable-desk-stand#profileId-4630397) (more models at [@HaDuy](https://makerworld.com/en/@HaDuy))
 
 ---
