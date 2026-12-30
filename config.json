@@ -1,0 +1,79 @@
+{
+  "title": "LiquidDeck",
+  "port": 7788,
+  "pin": "",
+  "theme": "tahoe",
+  "columns": 5,
+  "rows": 3,
+  "pages": [
+    {
+      "id": "main",
+      "name": "Chính",
+      "buttons": [
+        { "label": "Chrome", "sub": "Trình duyệt", "type": "app", "value": "chrome", "icon": "globe", "accent": "#38bdf8" },
+        { "label": "Explorer", "sub": "Tệp tin", "type": "system", "value": "explorer", "icon": "folder", "accent": "#fbbf24" },
+        { "label": "Task Mgr", "sub": "Hiệu năng", "type": "system", "value": "task_manager", "icon": "cpu", "accent": "#34d399" },
+        { "label": "Chụp hình", "sub": "Win+Shift+S", "type": "system", "value": "snip", "icon": "camera", "accent": "#a78bfa" },
+        { "label": "Desktop", "sub": "Win+D", "type": "system", "value": "desktop", "icon": "monitor", "accent": "#60a5fa" },
+
+        { "label": "Terminal", "sub": "CMD", "type": "system", "value": "terminal", "icon": "terminal", "accent": "#94a3b8" },
+        { "label": "Cài đặt", "sub": "Windows", "type": "system", "value": "settings", "icon": "sliders", "accent": "#38bdf8" },
+        { "label": "Máy tính", "sub": "Calculator", "type": "system", "value": "calculator", "icon": "grid", "accent": "#fb923c" },
+        { "label": "Notepad", "sub": "Ghi chú nhanh", "type": "system", "value": "notepad", "icon": "file", "accent": "#facc15" },
+        { "label": "Khóa máy", "sub": "Win+L", "type": "system", "value": "lock", "icon": "lock", "accent": "#f87171" },
+
+        { "label": "Copy", "sub": "Ctrl+C", "type": "hotkey", "value": "ctrl+c", "icon": "copy", "accent": "#22d3ee" },
+        { "label": "Paste", "sub": "Ctrl+V", "type": "hotkey", "value": "ctrl+v", "icon": "clipboard", "accent": "#4ade80" },
+        { "label": "Undo", "sub": "Ctrl+Z", "type": "hotkey", "value": "ctrl+z", "icon": "undo", "accent": "#c084fc" },
+        { "label": "Đổi cửa sổ", "sub": "Alt+Tab", "type": "hotkey", "value": "alt+tab", "icon": "layers", "accent": "#818cf8" },
+        { "label": "Clipboard", "sub": "Win+V", "type": "system", "value": "clipboard", "icon": "spark", "accent": "#f472b6" }
+      ]
+    },
+    {
+      "id": "work",
+      "name": "Làm việc & Web",
+      "buttons": [
+        { "label": "YouTube", "sub": "Video", "type": "url", "value": "https://www.youtube.com", "icon": "play", "accent": "#ef4444" },
+        { "label": "Google Drive", "sub": "Lưu trữ", "type": "url", "value": "https://drive.google.com", "icon": "cloud", "accent": "#38bdf8" },
+        { "label": "Gmail", "sub": "Hộp thư", "type": "url", "value": "https://mail.google.com", "icon": "mail", "accent": "#fb7185" },
+        { "label": "Gemini", "sub": "AI Trợ lý", "type": "url", "value": "https://gemini.google.com", "icon": "spark", "accent": "#a78bfa" },
+        { "label": "GitHub", "sub": "Code & Repo", "type": "url", "value": "https://github.com", "icon": "code", "accent": "#cbd5e1" },
+
+        { "label": "ChatGPT", "sub": "AI Chat", "type": "url", "value": "https://chatgpt.com", "icon": "spark", "accent": "#34d399" },
+        { "label": "Canva", "sub": "Thiết kế", "type": "url", "value": "https://www.canva.com", "icon": "palette", "accent": "#22d3ee" },
+        { "label": "MakerWorld", "sub": "File in 3D", "type": "url", "value": "https://makerworld.com/en/@HaDuy", "icon": "grid", "accent": "#f97316" },
+        { "label": "Downloads", "sub": "Thư mục tải", "type": "system", "value": "downloads", "icon": "download", "accent": "#4ade80" },
+        { "label": "Documents", "sub": "Tài liệu", "type": "system", "value": "documents", "icon": "folder", "accent": "#fbbf24" },
+
+        { "label": "Tab mới", "sub": "Ctrl+T", "type": "hotkey", "value": "ctrl+t", "icon": "plus", "accent": "#60a5fa" },
+        { "label": "Đóng tab", "sub": "Ctrl+W", "type": "hotkey", "value": "ctrl+w", "icon": "close", "accent": "#f87171" },
+        { "label": "Mở lại tab", "sub": "Ctrl+Shift+T", "type": "hotkey", "value": "ctrl+shift+t", "icon": "undo", "accent": "#c084fc" },
+        { "label": "Tải lại", "sub": "F5", "type": "hotkey", "value": "f5", "icon": "refresh", "accent": "#34d399" },
+        { "label": "Full Screen", "sub": "F11", "type": "hotkey", "value": "f11", "icon": "expand", "accent": "#93c5fd" }
+      ]
+    },
+    {
+      "id": "system",
+      "name": "Hệ thống",
+      "buttons": [
+        { "label": "Task View", "sub": "Win+Tab", "type": "system", "value": "task_view", "icon": "layers", "accent": "#60a5fa" },
+        { "label": "Run", "sub": "Win+R", "type": "system", "value": "run_dialog", "icon": "terminal", "accent": "#38bdf8" },
+        { "label": "Device Mgr", "sub": "Phần cứng", "type": "system", "value": "device_manager", "icon": "cpu", "accent": "#34d399" },
+        { "label": "Âm thanh", "sub": "Sound Settings", "type": "system", "value": "sound_settings", "icon": "volume", "accent": "#a78bfa" },
+        { "label": "Mạng", "sub": "Network", "type": "system", "value": "network_settings", "icon": "wifi", "accent": "#22d3ee" },
+
+        { "label": "Emoji", "sub": "Win+.", "type": "system", "value": "emoji", "icon": "smile", "accent": "#facc15" },
+        { "label": "Zoom +", "sub": "Ctrl++", "type": "hotkey", "value": "ctrl+plus", "icon": "zoomin", "accent": "#4ade80" },
+        { "label": "Zoom -", "sub": "Ctrl+-", "type": "hotkey", "value": "ctrl+minus", "icon": "zoomout", "accent": "#fb923c" },
+        { "label": "Tìm nhanh", "sub": "Ctrl+F", "type": "hotkey", "value": "ctrl+f", "icon": "search", "accent": "#38bdf8" },
+        { "label": "Lưu file", "sub": "Ctrl+S", "type": "hotkey", "value": "ctrl+s", "icon": "save", "accent": "#818cf8" },
+
+        { "label": "Phát / Dừng", "sub": "Media", "type": "media", "value": "play_pause", "icon": "play", "accent": "#34d399" },
+        { "label": "Bài trước", "sub": "Previous", "type": "media", "value": "prev", "icon": "prev", "accent": "#94a3b8" },
+        { "label": "Bài sau", "sub": "Next", "type": "media", "value": "next", "icon": "next", "accent": "#94a3b8" },
+        { "label": "Tắt tiếng", "sub": "Mute", "type": "media", "value": "mute", "icon": "mute", "accent": "#f87171" },
+        { "label": "Âm lượng +", "sub": "Tăng tiếng", "type": "media", "value": "vol_up", "icon": "volume", "accent": "#60a5fa" }
+      ]
+    }
+  ]
+}

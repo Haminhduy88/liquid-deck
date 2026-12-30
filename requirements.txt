@@ -1,0 +1,3 @@
+# Tuy chon (khong bat buoc): cai psutil de tab PC Monitor hien du % CPU, toc do mang va Top App.
+# Neu khong cai, LiquidDeck van chay binh thuong voi thu vien san co cua Python.
+psutil>=5.9.0

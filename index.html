@@ -1,0 +1,1744 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="LiquidDeck">
+  <meta name="format-detection" content="telephone=no">
+  <title>LiquidDeck</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+      color: #ffffff;
+      background-color: #070b18;
+      touch-action: manipulation;
+    }
+
+    /* Ambient refracting wallpaper layers for Liquid Glass depth */
+    .wallpaper {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 0;
+      overflow: hidden;
+      background: #070b18;
+      -webkit-transition: background 0.5s ease;
+      transition: background 0.5s ease;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      -webkit-filter: blur(72px);
+      filter: blur(72px);
+      opacity: 0.72;
+      pointer-events: none;
+      -webkit-transition: background 0.6s ease, opacity 0.6s ease;
+      transition: background 0.6s ease, opacity 0.6s ease;
+    }
+
+    .orb-1 { width: 520px; height: 520px; top: -150px; left: -90px; }
+    .orb-2 { width: 480px; height: 480px; top: 80px; right: -120px; }
+    .orb-3 { width: 560px; height: 560px; bottom: -210px; left: 22%; }
+    .orb-4 { width: 340px; height: 340px; top: 30%; left: 42%; opacity: 0.42; }
+
+    /* Theme palettes */
+    body.theme-tahoe .wallpaper { background: linear-gradient(135deg, #060a18 0%, #0d1b36 48%, #151435 100%); }
+    body.theme-tahoe .orb-1 { background: #1d6fff; }
+    body.theme-tahoe .orb-2 { background: #8b5cf6; }
+    body.theme-tahoe .orb-3 { background: #06b6d4; }
+    body.theme-tahoe .orb-4 { background: #ec4899; }
+
+    body.theme-aurora .wallpaper { background: linear-gradient(135deg, #041316 0%, #0a262a 48%, #0f1730 100%); }
+    body.theme-aurora .orb-1 { background: #10b981; }
+    body.theme-aurora .orb-2 { background: #06b6d4; }
+    body.theme-aurora .orb-3 { background: #3b82f6; }
+    body.theme-aurora .orb-4 { background: #84cc16; }
+
+    body.theme-sunset .wallpaper { background: linear-gradient(135deg, #160918 0%, #2b1126 48%, #1b102c 100%); }
+    body.theme-sunset .orb-1 { background: #f97316; }
+    body.theme-sunset .orb-2 { background: #ec4899; }
+    body.theme-sunset .orb-3 { background: #8b5cf6; }
+    body.theme-sunset .orb-4 { background: #facc15; }
+
+    body.theme-obsidian .wallpaper { background: linear-gradient(135deg, #090a0d 0%, #16181f 52%, #0c0d11 100%); }
+    body.theme-obsidian .orb-1 { background: #475569; opacity: 0.45; }
+    body.theme-obsidian .orb-2 { background: #64748b; opacity: 0.35; }
+    body.theme-obsidian .orb-3 { background: #334155; opacity: 0.45; }
+    body.theme-obsidian .orb-4 { background: #94a3b8; opacity: 0.22; }
+
+    .sheen-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 0%, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.0) 58%);
+    }
+
+    .app {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      padding: 16px 20px 14px 20px;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+    }
+
+    .glass-surface {
+      background: linear-gradient(145deg, rgba(255,255,255,0.19) 0%, rgba(255,255,255,0.08) 52%, rgba(255,255,255,0.12) 100%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid rgba(255,255,255,0.28);
+      box-shadow:
+        0 10px 28px rgba(0,0,0,0.34),
+        inset 0 1px 0 rgba(255,255,255,0.52),
+        inset 0 -1px 0 rgba(255,255,255,0.10);
+    }
+
+    /* Top floating pill bar */
+    .top-bar {
+      height: 54px;
+      -webkit-flex: 0 0 54px;
+      flex: 0 0 54px;
+      border-radius: 28px;
+      padding: 0 16px;
+      margin-bottom: 16px;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+    }
+
+    .brand-group {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      min-width: 190px;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 12px rgba(52,211,153,0.9);
+      margin-right: 10px;
+      -webkit-transition: background 0.3s ease;
+      transition: background 0.3s ease;
+    }
+
+    .status-dot.offline {
+      background: #f87171;
+      box-shadow: 0 0 12px rgba(248,113,113,0.9);
+    }
+
+    .clock-text {
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+      margin-right: 10px;
+    }
+
+    .date-text {
+      font-size: 12px;
+      color: rgba(255,255,255,0.72);
+      font-weight: 500;
+    }
+
+    /* Page switcher pills */
+    .page-tabs {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      padding: 4px;
+      border-radius: 22px;
+      background: rgba(0,0,0,0.22);
+      border: 1px solid rgba(255,255,255,0.14);
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.28);
+    }
+
+    .page-tab {
+      border: 0;
+      background: transparent;
+      color: rgba(255,255,255,0.74);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 14px;
+      margin: 0 2px;
+      border-radius: 18px;
+      cursor: pointer;
+      outline: none;
+      white-space: nowrap;
+      -webkit-transition: all 0.22s ease;
+      transition: all 0.22s ease;
+    }
+
+    .page-tab.active {
+      color: #ffffff;
+      background: linear-gradient(145deg, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0.16) 100%);
+      box-shadow:
+        0 4px 12px rgba(0,0,0,0.26),
+        inset 0 1px 0 rgba(255,255,255,0.65);
+    }
+
+    .tab-live-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      margin-right: 6px;
+      vertical-align: middle;
+      background: rgba(255,255,255,0.35);
+    }
+    .tab-live-dot.on {
+      background: #34d399;
+      box-shadow: 0 0 8px rgba(52,211,153,0.95);
+    }
+
+    /* Right utility pills */
+    .tools-group {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+    }
+
+    .tool-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 18px;
+      margin-left: 8px;
+      border: 1px solid rgba(255,255,255,0.24);
+      background: rgba(255,255,255,0.12);
+      color: #ffffff;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+      cursor: pointer;
+      outline: none;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.42);
+      -webkit-transition: -webkit-transform 0.14s ease, background 0.2s ease;
+      transition: transform 0.14s ease, background 0.2s ease;
+    }
+
+    .tool-btn:active {
+      -webkit-transform: scale(0.90);
+      transform: scale(0.90);
+      background: rgba(255,255,255,0.28);
+    }
+
+    /* Main stage */
+    .deck-stage {
+      -webkit-flex: 1 1 auto;
+      flex: 1 1 auto;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: stretch;
+      align-items: stretch;
+      min-height: 0;
+    }
+
+    .deck-grid {
+      width: 100%;
+      height: 100%;
+      display: -ms-grid;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      grid-gap: 14px;
+    }
+
+    .tile {
+      position: relative;
+      border-radius: 26px;
+      padding: 12px 10px;
+      overflow: hidden;
+      cursor: pointer;
+      border: 1px solid rgba(255,255,255,0.28);
+      background: linear-gradient(150deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.07) 48%, rgba(255,255,255,0.13) 100%);
+      -webkit-backdrop-filter: blur(22px) saturate(185%);
+      backdrop-filter: blur(22px) saturate(185%);
+      box-shadow:
+        0 12px 28px rgba(0,0,0,0.34),
+        inset 0 1px 1px rgba(255,255,255,0.58),
+        inset 0 -1px 1px rgba(255,255,255,0.14);
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+      text-align: center;
+      -webkit-transition: -webkit-transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, background 0.2s ease;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    .tile::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 46%;
+      background: linear-gradient(180deg, rgba(255,255,255,0.26) 0%, rgba(255,255,255,0.04) 72%, rgba(255,255,255,0) 100%);
+      pointer-events: none;
+    }
+
+    .tile-glow {
+      position: absolute;
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      top: 14%;
+      left: 50%;
+      margin-left: -46px;
+      opacity: 0.26;
+      -webkit-filter: blur(22px);
+      filter: blur(22px);
+      pointer-events: none;
+      -webkit-transition: opacity 0.2s ease;
+      transition: opacity 0.2s ease;
+    }
+
+    .tile:active, .tile.pressed {
+      -webkit-transform: scale(0.92);
+      transform: scale(0.92);
+      background: linear-gradient(150deg, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0.16) 52%, rgba(255,255,255,0.22) 100%);
+      box-shadow:
+        0 4px 14px rgba(0,0,0,0.36),
+        inset 0 1px 2px rgba(255,255,255,0.85),
+        inset 0 0 16px rgba(255,255,255,0.18);
+    }
+
+    .tile:active .tile-glow, .tile.pressed .tile-glow {
+      opacity: 0.56;
+    }
+
+    .tile-icon-wrap {
+      position: relative;
+      z-index: 2;
+      width: 56px;
+      height: 56px;
+      border-radius: 19px;
+      margin-bottom: 10px;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+      background: linear-gradient(145deg, rgba(255,255,255,0.26) 0%, rgba(255,255,255,0.08) 100%);
+      border: 1px solid rgba(255,255,255,0.34);
+      box-shadow:
+        0 6px 14px rgba(0,0,0,0.24),
+        inset 0 1px 0 rgba(255,255,255,0.62);
+    }
+
+    .tile-label {
+      position: relative;
+      z-index: 2;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+      color: rgba(255,255,255,0.96);
+      text-shadow: 0 1px 4px rgba(0,0,0,0.35);
+      line-height: 1.2;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .tile-sub {
+      position: relative;
+      z-index: 2;
+      margin-top: 3px;
+      font-size: 11px;
+      font-weight: 500;
+      color: rgba(255,255,255,0.66);
+      letter-spacing: 0.1px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Full-stage PC Monitor Cockpit (iOS 12 Safari safe flex layout, no flex gap) */
+    .pc-monitor-view {
+      display: none;
+      width: 100%;
+      height: 100%;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .pc-monitor-view.open {
+      display: -webkit-flex;
+      display: flex;
+    }
+
+    .mon-pc-row {
+      -webkit-flex: 1 1 auto;
+      flex: 1 1 auto;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: stretch;
+      align-items: stretch;
+      min-height: 0;
+    }
+
+    .pc-panel {
+      position: relative;
+      border-radius: 24px;
+      padding: 16px 17px 15px 17px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.28);
+      background: linear-gradient(150deg, rgba(255,255,255,0.19) 0%, rgba(255,255,255,0.06) 52%, rgba(255,255,255,0.11) 100%);
+      -webkit-backdrop-filter: blur(22px) saturate(185%);
+      backdrop-filter: blur(22px) saturate(185%);
+      box-shadow:
+        0 12px 28px rgba(0,0,0,0.34),
+        inset 0 1px 1px rgba(255,255,255,0.54),
+        inset 0 -1px 1px rgba(255,255,255,0.12);
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      min-height: 0;
+      min-width: 0;
+    }
+    .pc-col-hw {
+      -webkit-flex: 0 0 36%;
+      flex: 0 0 36%;
+      margin-right: 12px;
+    }
+    .pc-col-drives {
+      -webkit-flex: 0 0 30%;
+      flex: 0 0 30%;
+      margin-right: 12px;
+    }
+    .pc-col-act {
+      -webkit-flex: 1 1 34%;
+      flex: 1 1 34%;
+    }
+
+    .pc-panel-head {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      -webkit-flex: 0 0 auto;
+      flex: 0 0 auto;
+    }
+    .pc-panel-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.1px;
+      white-space: nowrap;
+    }
+    .pc-badge {
+      font-size: 11px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.82);
+      padding: 4px 9px;
+      border-radius: 10px;
+      background: rgba(0,0,0,0.24);
+      border: 1px solid rgba(255,255,255,0.16);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .head-right {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+    }
+    .state-pill {
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(0,0,0,0.24);
+      color: rgba(255,255,255,0.80);
+      white-space: nowrap;
+    }
+    .state-pill.active {
+      background: rgba(16,185,129,0.28);
+      border-color: rgba(52,211,153,0.65);
+      color: #a7f3d0;
+    }
+    .action-pill-btn {
+      margin-left: 7px;
+      padding: 4px 11px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.28);
+      background: rgba(255,255,255,0.14);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+      white-space: nowrap;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.45);
+    }
+    .action-pill-btn:active {
+      -webkit-transform: scale(0.92);
+      transform: scale(0.92);
+      background: rgba(255,255,255,0.28);
+    }
+
+    .quota-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 5px;
+      background: rgba(0,0,0,0.34);
+      overflow: hidden;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.45);
+    }
+    .quota-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 5px;
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      -webkit-transition: width 0.35s ease;
+      transition: width 0.35s ease;
+    }
+    .quota-fill.ok { background: linear-gradient(90deg, #34d399, #38bdf8); }
+    .quota-fill.warn { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+    .quota-fill.low { background: linear-gradient(90deg, #ef4444, #fb7185); }
+
+    .hw-stack {
+      -webkit-flex: 1 1 auto;
+      flex: 1 1 auto;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      min-height: 0;
+    }
+    .hw-strip {
+      -webkit-flex: 1 1 auto;
+      flex: 1 1 auto;
+      padding: 14px 14px;
+      border-radius: 17px;
+      background: rgba(4,9,22,0.26);
+      border: 1px solid rgba(255,255,255,0.14);
+      margin-bottom: 10px;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+    }
+    .hw-strip:last-child {
+      margin-bottom: 0;
+    }
+    .hw-top {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: baseline;
+      align-items: baseline;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+    }
+    .hw-left-lbl {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: baseline;
+      align-items: baseline;
+    }
+    .hw-name {
+      font-size: 13px;
+      font-weight: 700;
+      margin-right: 9px;
+      letter-spacing: 0.4px;
+    }
+    .hw-name.cpu { color: #7dd3fc; }
+    .hw-name.ram { color: #c4b5fd; }
+    .hw-name.gpu { color: #6ee7b7; }
+    .hw-pct {
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .hw-detail {
+      font-size: 11px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.74);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 58%;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .hw-bot {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      margin-top: 10px;
+    }
+    .hw-bar-wrap {
+      -webkit-flex: 1 1 auto;
+      flex: 1 1 auto;
+      margin-right: 10px;
+    }
+    .hw-spark {
+      width: 96px;
+      height: 30px;
+      -webkit-flex: 0 0 96px;
+      flex: 0 0 96px;
+      border-radius: 8px;
+      background: rgba(0,0,0,0.22);
+      overflow: hidden;
+    }
+    .pc-spark-svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .drives-list {
+      -webkit-flex: 1 1 auto;
+      flex: 1 1 auto;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      -webkit-justify-content: flex-start;
+      justify-content: flex-start;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .drive-item {
+      padding: 11px 12px;
+      border-radius: 15px;
+      background: rgba(4,9,22,0.26);
+      border: 1px solid rgba(255,255,255,0.14);
+      margin-bottom: 9px;
+    }
+    .drive-item:last-child {
+      margin-bottom: 0;
+    }
+    .drive-top {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .drive-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .drive-label-tag {
+      font-size: 11px;
+      font-weight: 500;
+      color: rgba(255,255,255,0.62);
+      margin-left: 6px;
+    }
+    .drive-stats {
+      font-size: 12px;
+      font-weight: 700;
+      color: rgba(255,255,255,0.88);
+      font-variant-numeric: tabular-nums;
+    }
+    .drive-sub {
+      margin-top: 6px;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      font-size: 11px;
+      color: rgba(255,255,255,0.68);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .net-bar {
+      -webkit-flex: 0 0 auto;
+      flex: 0 0 auto;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .net-down { color: #67e8f9; margin-right: 12px; }
+    .net-up { color: #c4b5fd; }
+
+    .fg-well {
+      -webkit-flex: 0 0 auto;
+      flex: 0 0 auto;
+      padding: 11px 13px;
+      border-radius: 15px;
+      background: rgba(4,9,22,0.30);
+      border: 1px solid rgba(255,255,255,0.15);
+      margin-bottom: 10px;
+    }
+    .fg-app-line {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .fg-meta-line {
+      margin-top: 4px;
+      font-size: 11px;
+      color: rgba(255,255,255,0.68);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .apps-list {
+      -webkit-flex: 1 1 auto;
+      flex: 1 1 auto;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      -webkit-justify-content: flex-start;
+      justify-content: flex-start;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .app-row {
+      padding: 9px 11px;
+      border-radius: 13px;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.12);
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      margin-bottom: 7px;
+    }
+    .app-row:last-child {
+      margin-bottom: 0;
+    }
+    .app-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.92);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      -webkit-flex: 1 1 auto;
+      flex: 1 1 auto;
+      margin-right: 8px;
+    }
+    .app-proc-cnt {
+      font-size: 10px;
+      color: rgba(255,255,255,0.52);
+      margin-left: 4px;
+    }
+    .app-metrics {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .app-cpu {
+      color: #7dd3fc;
+      width: 48px;
+      text-align: right;
+      margin-right: 8px;
+    }
+    .app-ram {
+      color: #ddd6fe;
+      width: 58px;
+      text-align: right;
+    }
+
+    /* Bottom floating media dock */
+    .dock-wrap {
+      -webkit-flex: 0 0 60px;
+      flex: 0 0 60px;
+      margin-top: 14px;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+    }
+
+    .media-dock {
+      border-radius: 30px;
+      padding: 6px 14px;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+    }
+
+    .dock-btn {
+      height: 44px;
+      min-width: 68px;
+      padding: 0 16px;
+      margin: 0 5px;
+      border-radius: 22px;
+      border: 1px solid rgba(255,255,255,0.20);
+      background: rgba(255,255,255,0.10);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+      cursor: pointer;
+      outline: none;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.42);
+      -webkit-transition: -webkit-transform 0.14s ease, background 0.18s ease;
+      transition: transform 0.14s ease, background 0.18s ease;
+    }
+
+    .dock-btn.primary {
+      min-width: 96px;
+      background: linear-gradient(145deg, rgba(255,255,255,0.32) 0%, rgba(255,255,255,0.14) 100%);
+      border-color: rgba(255,255,255,0.38);
+    }
+
+    .dock-btn:active {
+      -webkit-transform: scale(0.91);
+      transform: scale(0.91);
+      background: rgba(255,255,255,0.28);
+    }
+
+    .dock-sep {
+      width: 1px;
+      height: 24px;
+      background: rgba(255,255,255,0.22);
+      margin: 0 8px;
+    }
+
+    .dock-label {
+      margin-left: 6px;
+    }
+
+    /* Dim overlay for night mode */
+    .dim-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.58);
+      z-index: 90;
+      opacity: 0;
+      pointer-events: none;
+      -webkit-transition: opacity 0.25s ease;
+      transition: opacity 0.25s ease;
+    }
+    body.dim-on .dim-overlay {
+      opacity: 1;
+    }
+
+    /* Toast feedback pill */
+    .toast {
+      position: fixed;
+      top: 80px;
+      left: 50%;
+      -webkit-transform: translateX(-50%) translateY(-10px);
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 120;
+      padding: 10px 22px;
+      border-radius: 24px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #ffffff;
+      opacity: 0;
+      pointer-events: none;
+      -webkit-transition: opacity 0.2s ease, -webkit-transform 0.2s ease;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      -webkit-transform: translateX(-50%) translateY(0);
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast.error {
+      border-color: rgba(248,113,113,0.7);
+      background: rgba(127,29,29,0.55);
+    }
+
+    /* PIN Modal */
+    .modal-backdrop {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      z-index: 200;
+      background: rgba(4,7,18,0.68);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      display: none;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+    }
+    .modal-backdrop.open {
+      display: -webkit-flex;
+      display: flex;
+    }
+    .pin-card {
+      width: 310px;
+      padding: 26px 24px;
+      border-radius: 28px;
+      text-align: center;
+    }
+    .pin-title {
+      font-size: 18px;
+      font-weight: 600;
+      margin: 0 0 8px 0;
+    }
+    .pin-desc {
+      font-size: 13px;
+      color: rgba(255,255,255,0.72);
+      margin: 0 0 18px 0;
+    }
+    .pin-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.32);
+      background: rgba(0,0,0,0.28);
+      color: #ffffff;
+      font-size: 20px;
+      text-align: center;
+      letter-spacing: 6px;
+      outline: none;
+      margin-bottom: 14px;
+    }
+    .pin-submit {
+      width: 100%;
+      padding: 12px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.42);
+      background: linear-gradient(145deg, rgba(255,255,255,0.30) 0%, rgba(255,255,255,0.14) 100%);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    @media (max-width: 820px) {
+      .app { padding: 12px; }
+      .deck-grid { grid-template-columns: repeat(4, 1fr); grid-gap: 10px; }
+      .date-text { display: none; }
+      .brand-group { min-width: auto; }
+      .dock-btn { min-width: 48px; padding: 0 10px; }
+      .dock-label { display: none; }
+      .pc-monitor-view { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+      .mon-pc-row { -webkit-flex: 0 0 auto; flex: 0 0 auto; -webkit-flex-direction: column; flex-direction: column; }
+      .pc-col-hw, .pc-col-drives, .pc-col-act { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-right: 0; margin-bottom: 10px; }
+    }
+  </style>
+</head>
+<body class="theme-tahoe">
+  <div class="wallpaper">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="orb orb-4"></div>
+  </div>
+  <div class="sheen-overlay"></div>
+
+  <div class="app">
+    <div class="top-bar glass-surface">
+      <div class="brand-group">
+        <div id="statusDot" class="status-dot"></div>
+        <div id="clockText" class="clock-text">00:00</div>
+        <div id="dateText" class="date-text">--/--</div>
+      </div>
+
+      <div id="pageTabs" class="page-tabs"></div>
+
+      <div class="tools-group">
+        <button id="themeBtn" class="tool-btn" title="Đổi giao diện Liquid Glass" aria-label="Theme">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path></svg>
+        </button>
+        <button id="dimBtn" class="tool-btn" title="Giảm độ sáng ban đêm" aria-label="Dim">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+        </button>
+        <button id="refreshBtn" class="tool-btn" title="Tải lại cấu hình nút" aria-label="Refresh">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="deck-stage">
+      <div id="deckGrid" class="deck-grid"></div>
+
+      <div id="monitorView" class="pc-monitor-view">
+        <div class="mon-pc-row">
+          <!-- COL 1: CPU / RAM / GPU -->
+          <div class="pc-panel pc-col-hw">
+            <div class="pc-panel-head">
+              <div class="pc-panel-title">CPU · RAM · GPU</div>
+              <div id="pcCpuBadge" class="pc-badge">-- luồng</div>
+            </div>
+            <div class="hw-stack">
+              <div class="hw-strip">
+                <div class="hw-top">
+                  <div class="hw-left-lbl">
+                    <span class="hw-name cpu">CPU</span>
+                    <span id="pcCpuPct" class="hw-pct">0%</span>
+                  </div>
+                  <div id="pcCpuBrand" class="hw-detail">Đang đọc...</div>
+                </div>
+                <div class="hw-bot">
+                  <div class="hw-bar-wrap"><div class="quota-track"><div id="pcCpuBar" class="quota-fill ok"></div></div></div>
+                  <div id="pcCpuSpark" class="hw-spark"></div>
+                </div>
+              </div>
+
+              <div class="hw-strip">
+                <div class="hw-top">
+                  <div class="hw-left-lbl">
+                    <span class="hw-name ram">RAM</span>
+                    <span id="pcRamPct" class="hw-pct">0%</span>
+                  </div>
+                  <div id="pcRamDetail" class="hw-detail">-- / -- GB</div>
+                </div>
+                <div class="hw-bot">
+                  <div class="hw-bar-wrap"><div class="quota-track"><div id="pcRamBar" class="quota-fill"></div></div></div>
+                  <div id="pcRamSpark" class="hw-spark"></div>
+                </div>
+              </div>
+
+              <div class="hw-strip">
+                <div class="hw-top">
+                  <div class="hw-left-lbl">
+                    <span class="hw-name gpu">GPU</span>
+                    <span id="pcGpuPct" class="hw-pct">--%</span>
+                  </div>
+                  <div id="pcGpuDetail" class="hw-detail">Đang đọc GPU...</div>
+                </div>
+                <div class="hw-bot">
+                  <div class="hw-bar-wrap"><div class="quota-track"><div id="pcGpuBar" class="quota-fill ok"></div></div></div>
+                  <div id="pcGpuSpark" class="hw-spark"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- COL 2: DRIVES & NETWORK -->
+          <div class="pc-panel pc-col-drives">
+            <div class="pc-panel-head">
+              <div class="pc-panel-title">Ổ cứng &amp; Mạng</div>
+              <div id="pcDiskIo" class="pc-badge">Đ/G 0 MB/s</div>
+            </div>
+            <div id="pcDrivesList" class="drives-list"></div>
+            <div class="net-bar">
+              <span>Mạng</span>
+              <div>
+                <span id="pcNetDown" class="net-down">↓ 0 KB/s</span>
+                <span id="pcNetUp" class="net-up">↑ 0 KB/s</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- COL 3: PC ACTIVITY & TOP APPS -->
+          <div class="pc-panel pc-col-act">
+            <div class="pc-panel-head">
+              <div class="pc-panel-title">Hoạt động PC</div>
+              <div class="head-right">
+                <div id="pcStatePill" class="state-pill active">● Đang dùng</div>
+                <button id="pcTaskMgrBtn" class="action-pill-btn">Task Mgr</button>
+              </div>
+            </div>
+            <div class="fg-well">
+              <div id="pcFgApp" class="fg-app-line">Đang mở: --</div>
+              <div id="pcFgMeta" class="fg-meta-line">Bật máy: --</div>
+            </div>
+            <div id="pcTopAppsList" class="apps-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dock-wrap">
+      <div class="media-dock glass-surface">
+        <button class="dock-btn" data-media="prev" data-label="Bài trước">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"></polygon><line x1="5" y1="19" x2="5" y2="5"></line></svg>
+        </button>
+        <button class="dock-btn primary" data-media="play_pause" data-label="Phát / Tạm dừng">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+          <span class="dock-label">Play</span>
+        </button>
+        <button class="dock-btn" data-media="next" data-label="Bài sau">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19"></line></svg>
+        </button>
+        <div class="dock-sep"></div>
+        <button class="dock-btn" data-media="vol_down" data-label="Giảm âm lượng">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="16" y1="12" x2="21" y2="12"></line></svg>
+        </button>
+        <button class="dock-btn" data-media="mute" data-label="Tắt tiếng">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+        </button>
+        <button class="dock-btn" data-media="vol_up" data-label="Tăng âm lượng">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="dim-overlay"></div>
+  <div id="toast" class="toast glass-surface"></div>
+
+  <div id="pinModal" class="modal-backdrop">
+    <div class="pin-card glass-surface">
+      <h3 class="pin-title">Nhập mã PIN</h3>
+      <p class="pin-desc">Nhập mã PIN đã đặt trong trang /admin trên PC.</p>
+      <input id="pinInput" class="pin-input" type="password" inputmode="numeric" placeholder="••••">
+      <button id="pinSubmit" class="pin-submit">Xác nhận</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // ES5-only JavaScript for rock-solid Safari iOS 12.5.7 (iPad Air 1) compatibility
+      var THEMES = ['tahoe', 'aurora', 'sunset', 'obsidian'];
+      var THEME_NAMES = {
+        tahoe: 'Tahoe Glass',
+        aurora: 'Aurora Glass',
+        sunset: 'Sunset Glass',
+        obsidian: 'Obsidian Glass'
+      };
+
+      var ICONS = {
+        globe: '<circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>',
+        folder: '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>',
+        cpu: '<rect x="4" y="4" width="16" height="16" rx="2" ry="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line><line x1="20" y1="9" x2="23" y2="9"></line><line x1="20" y1="14" x2="23" y2="14"></line><line x1="1" y1="9" x2="4" y2="9"></line><line x1="1" y1="14" x2="4" y2="14"></line>',
+        camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle>',
+        monitor: '<rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line>',
+        terminal: '<polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line>',
+        sliders: '<line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line>',
+        grid: '<rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect>',
+        file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line>',
+        lock: '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path>',
+        copy: '<rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>',
+        clipboard: '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>',
+        undo: '<polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>',
+        layers: '<polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline>',
+        spark: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>',
+        play: '<polygon points="5 3 19 12 5 21 5 3"></polygon>',
+        cloud: '<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>',
+        mail: '<path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline>',
+        code: '<polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline>',
+        bag: '<path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path>',
+        video: '<polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>',
+        palette: '<circle cx="12" cy="12" r="10"></circle><circle cx="8" cy="10" r="1.2"></circle><circle cx="12" cy="7.5" r="1.2"></circle><circle cx="16" cy="10" r="1.2"></circle><circle cx="14.5" cy="14.5" r="1.2"></circle>',
+        download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line>',
+        plus: '<line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line>',
+        close: '<line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>',
+        refresh: '<polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>',
+        expand: '<polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line>',
+        volume: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>',
+        mute: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>',
+        prev: '<polygon points="19 20 9 12 19 4 19 20"></polygon><line x1="5" y1="19" x2="5" y2="5"></line>',
+        next: '<polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19"></line>',
+        wifi: '<path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line>',
+        smile: '<circle cx="12" cy="12" r="10"></circle><path d="M8 14s1.5 2 4 2 4-2 4-2"></path><line x1="9" y1="9" x2="9.01" y2="9"></line><line x1="15" y1="9" x2="15.01" y2="9"></line>',
+        zoomin: '<circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line>',
+        zoomout: '<circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="8" y1="11" x2="14" y2="11"></line>',
+        search: '<circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>',
+        save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline>'
+      };
+
+      var state = {
+        config: null,
+        pageIndex: 0,
+        viewMode: 'grid', // 'grid' | 'monitor'
+        themeIndex: 0,
+        pin: '',
+        toastTimer: null,
+        pcData: null
+      };
+
+      try { state.pin = localStorage.getItem('liquid_deck_pin') || ''; } catch (e) {}
+
+      function getEl(id) { return document.getElementById(id); }
+
+      function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function updateClock() {
+        var now = new Date();
+        getEl('clockText').textContent = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+        var days = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+        getEl('dateText').textContent = days[now.getDay()] + ', ' + pad2(now.getDate()) + '/' + pad2(now.getMonth() + 1);
+      }
+
+      function showToast(msg, isError) {
+        var el = getEl('toast');
+        el.textContent = msg;
+        el.className = 'toast glass-surface show' + (isError ? ' error' : '');
+        if (state.toastTimer) {
+          clearTimeout(state.toastTimer);
+        }
+        state.toastTimer = setTimeout(function () {
+          el.className = 'toast glass-surface' + (isError ? ' error' : '');
+        }, 1700);
+      }
+
+      function applyTheme(name) {
+        var idx = THEMES.indexOf(name);
+        if (idx < 0) idx = 0;
+        state.themeIndex = idx;
+        document.body.className = (document.body.className.indexOf('dim-on') >= 0 ? 'dim-on ' : '') + 'theme-' + THEMES[idx];
+        try { localStorage.setItem('liquid_deck_theme', THEMES[idx]); } catch (e) {}
+      }
+
+      function setOnline(isOnline) {
+        var dot = getEl('statusDot');
+        dot.className = 'status-dot' + (isOnline ? '' : ' offline');
+      }
+
+      function xhrJson(method, url, body, cb) {
+        var xhr = new XMLHttpRequest();
+        xhr.open(method, url, true);
+        xhr.timeout = 5000;
+        if (body) {
+          xhr.setRequestHeader('Content-Type', 'application/json');
+        }
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState === 4) {
+            if (xhr.status >= 200 && xhr.status < 300) {
+              try {
+                cb(null, JSON.parse(xhr.responseText), xhr.status);
+              } catch (e) {
+                cb('Phản hồi lỗi', null, xhr.status);
+              }
+            } else {
+              var parsed = null;
+              try { parsed = JSON.parse(xhr.responseText); } catch (e) {}
+              cb((parsed && parsed.error) || ('Lỗi ' + xhr.status), parsed, xhr.status);
+            }
+          }
+        };
+        xhr.ontimeout = function () { cb('Hết thời gian kết nối PC', null, 0); };
+        xhr.onerror = function () { cb('Mất kết nối tới PC', null, 0); };
+        xhr.send(body ? JSON.stringify(body) : null);
+      }
+
+      function renderTabs() {
+        var wrap = getEl('pageTabs');
+        wrap.innerHTML = '';
+        var pages = (state.config && state.config.pages) || [];
+        for (var i = 0; i < pages.length; i++) {
+          (function (index) {
+            var btn = document.createElement('button');
+            btn.className = 'page-tab' + (state.viewMode === 'grid' && index === state.pageIndex ? ' active' : '');
+            btn.textContent = pages[index].name || ('Trang ' + (index + 1));
+            btn.onclick = function () {
+              state.viewMode = 'grid';
+              state.pageIndex = index;
+              renderTabs();
+              renderStage();
+            };
+            wrap.appendChild(btn);
+          })(i);
+        }
+
+        // Built-in PC Monitor tab
+        var monBtn = document.createElement('button');
+        monBtn.className = 'page-tab' + (state.viewMode === 'monitor' ? ' active' : '');
+        monBtn.innerHTML = '<span id="pcTabDot" class="tab-live-dot on"></span>PC Monitor';
+        monBtn.onclick = function () {
+          state.viewMode = 'monitor';
+          renderTabs();
+          renderStage();
+          fetchPcMonitor();
+        };
+        wrap.appendChild(monBtn);
+      }
+
+      // Swipe horizontally to switch tabs on iPad
+      (function () {
+        var start = null, last = null;
+        function canScrollX(el) {
+          while (el && el !== document.body && el.nodeType === 1) {
+            if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') return true;
+            var ox = window.getComputedStyle(el).overflowX;
+            if ((ox === 'auto' || ox === 'scroll') && el.scrollWidth > el.clientWidth + 4) return true;
+            el = el.parentNode;
+          }
+          return false;
+        }
+        function goTab(step) {
+          var tabs = getEl('pageTabs').getElementsByTagName('button');
+          for (var i = 0; i < tabs.length; i++) {
+            if (tabs[i].className.indexOf('active') !== -1) {
+              tabs[(i + step + tabs.length) % tabs.length].click();
+              return;
+            }
+          }
+        }
+        document.addEventListener('touchstart', function (e) {
+          start = null;
+          if (e.touches.length !== 1 || canScrollX(e.target)) return;
+          start = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+          last = start;
+        }, false);
+        document.addEventListener('touchmove', function (e) {
+          if (start) last = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }, false);
+        function end() {
+          if (!start) return;
+          var dx = last.x - start.x, dy = last.y - start.y;
+          if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.7 && Date.now() - start.t < 800) {
+            goTab(dx < 0 ? 1 : -1);
+          }
+          start = null;
+        }
+        document.addEventListener('touchend', end, false);
+        document.addEventListener('touchcancel', end, false);
+      })();
+
+      function renderStage() {
+        var grid = getEl('deckGrid');
+        var monView = getEl('monitorView');
+        if (state.viewMode === 'monitor') {
+          grid.style.display = 'none';
+          monView.className = 'pc-monitor-view open';
+          renderPcMonitor();
+        } else {
+          monView.className = 'pc-monitor-view';
+          grid.style.display = '';
+          renderGrid();
+        }
+      }
+
+      function loadClass(pct) {
+        if (pct >= 85) return 'low';
+        if (pct >= 65) return 'warn';
+        return 'ok';
+      }
+
+      function fmtNetRate(kbps) {
+        var v = Number(kbps || 0);
+        if (v >= 1024) {
+          return (v / 1024).toFixed(1) + ' MB/s';
+        }
+        return Math.round(v) + ' KB/s';
+      }
+
+      function fmtUptime(sec) {
+        var s = Math.max(0, Math.floor(sec || 0));
+        var d = Math.floor(s / 86400);
+        var h = Math.floor((s % 86400) / 3600);
+        var m = Math.floor((s % 3600) / 60);
+        if (d > 0) return d + 'n ' + h + 'g ' + m + 'p';
+        if (h > 0) return h + 'g ' + m + 'p';
+        return m + 'p';
+      }
+
+      function fmtRamMB(mb) {
+        var v = Number(mb || 0);
+        if (v >= 1024) {
+          return (v / 1024).toFixed(2) + ' GB';
+        }
+        return Math.round(v) + ' MB';
+      }
+
+      function buildSparkSvg(values, strokeColor, fillColor) {
+        var arr = (values && values.length) ? values : [0, 0];
+        var w = 240;
+        var h = 44;
+        var n = arr.length;
+        var step = n > 1 ? (w / (n - 1)) : w;
+        var pts = [];
+        for (var i = 0; i < n; i++) {
+          var v = Math.max(0, Math.min(100, Number(arr[i] || 0)));
+          var x = (i * step).toFixed(1);
+          var y = (h - 4 - (v / 100) * (h - 10)).toFixed(1);
+          pts.push(x + ',' + y);
+        }
+        var linePts = pts.join(' ');
+        var areaPts = '0,' + h + ' ' + linePts + ' ' + w + ',' + h;
+        return '<svg class="pc-spark-svg" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none">' +
+          '<polygon points="' + areaPts + '" fill="' + fillColor + '"></polygon>' +
+          '<polyline points="' + linePts + '" fill="none" stroke="' + strokeColor + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></polyline>' +
+        '</svg>';
+      }
+
+      function renderPcMonitor() {
+        var d = state.pcData;
+        if (!d || !d.cpu || !d.ram) return;
+        if (state.viewMode !== 'monitor') return;
+
+        // CPU
+        var cpu = d.cpu;
+        var cpuPct = Math.round(cpu.percent || 0);
+        getEl('pcCpuPct').textContent = d.psutilAvailable === false ? '--%' : (cpuPct + '%');
+        getEl('pcCpuBadge').textContent = (cpu.threads || 0) + ' luồng' + (cpu.freqGhz ? (' · ' + cpu.freqGhz + 'G') : '');
+        getEl('pcCpuBrand').textContent = (cpu.brand || 'CPU').replace('Intel Core ', '');
+        getEl('pcCpuBar').className = 'quota-fill ' + loadClass(cpuPct);
+        getEl('pcCpuBar').style.width = Math.max(0, Math.min(100, cpuPct)) + '%';
+        getEl('pcCpuSpark').innerHTML = buildSparkSvg(cpu.history, '#38bdf8', 'rgba(56,189,248,0.24)');
+
+        // RAM
+        var ram = d.ram;
+        var ramPct = Math.round(ram.percent || 0);
+        getEl('pcRamPct').textContent = ramPct + '%';
+        getEl('pcRamDetail').textContent = (ram.usedGB || 0) + '/' + (ram.totalGB || 0) + 'G · Trống ' + (ram.availGB || 0) + 'G';
+        getEl('pcRamBar').className = 'quota-fill ' + loadClass(ramPct);
+        getEl('pcRamBar').style.width = Math.max(0, Math.min(100, ramPct)) + '%';
+        getEl('pcRamSpark').innerHTML = buildSparkSvg(ram.history, '#a78bfa', 'rgba(167,139,250,0.24)');
+
+        // GPU
+        var gpu = d.gpu || {};
+        if (gpu.available) {
+          var gpuPct = Math.round(gpu.percent || 0);
+          var vUsedG = ((gpu.vramUsedMB || 0) / 1024).toFixed(1);
+          var vTotG = ((gpu.vramTotalMB || 0) / 1024).toFixed(1);
+          var tempTxt = (gpu.tempC !== null && gpu.tempC !== undefined) ? (gpu.tempC + '°C · ') : '';
+          getEl('pcGpuPct').textContent = gpuPct + '%';
+          getEl('pcGpuDetail').textContent = tempTxt + (gpu.name || 'GPU') + ' · ' + vUsedG + '/' + vTotG + 'G';
+          getEl('pcGpuBar').className = 'quota-fill ' + loadClass(gpuPct);
+          getEl('pcGpuBar').style.width = Math.max(0, Math.min(100, gpuPct)) + '%';
+          getEl('pcGpuSpark').innerHTML = buildSparkSvg(gpu.history, '#34d399', 'rgba(52,211,153,0.24)');
+        } else {
+          getEl('pcGpuPct').textContent = '--';
+          getEl('pcGpuDetail').textContent = 'Không phát hiện GPU NVIDIA';
+          getEl('pcGpuBar').style.width = '0%';
+          getEl('pcGpuSpark').innerHTML = buildSparkSvg([0, 0], '#34d399', 'rgba(52,211,153,0.12)');
+        }
+
+        // Drives & IO
+        var io = d.io || {};
+        getEl('pcDiskIo').textContent = 'Đ ' + Number(io.diskReadMBs || 0).toFixed(1) + ' · G ' + Number(io.diskWriteMBs || 0).toFixed(1) + ' MB/s';
+        getEl('pcNetDown').textContent = '↓ ' + fmtNetRate(io.netDownKBs);
+        getEl('pcNetUp').textContent = '↑ ' + fmtNetRate(io.netUpKBs);
+
+        var drives = d.drives || [];
+        var dHtml = '';
+        for (var i = 0; i < drives.length && i < 4; i++) {
+          var dr = drives[i];
+          var dp = Math.round(dr.percent || 0);
+          var dCls = dp >= 90 ? 'low' : (dp >= 75 ? 'warn' : 'ok');
+          dHtml +=
+            '<div class="drive-item">' +
+              '<div class="drive-top">' +
+                '<div><span class="drive-name">Ổ ' + escapeHtml(dr.letter) + '</span>' +
+                  (dr.label ? '<span class="drive-label-tag">' + escapeHtml(dr.label) + '</span>' : '') +
+                '</div>' +
+                '<div class="drive-stats">' + dp + '%</div>' +
+              '</div>' +
+              '<div class="quota-track"><div class="quota-fill ' + dCls + '" style="width:' + Math.max(0, Math.min(100, dp)) + '%;"></div></div>' +
+              '<div class="drive-sub">' +
+                '<span>Trống ' + dr.freeGB + ' GB</span>' +
+                '<span>' + dr.usedGB + '/' + dr.totalGB + ' GB</span>' +
+              '</div>' +
+            '</div>';
+        }
+        getEl('pcDrivesList').innerHTML = dHtml || '<div class="drive-item">Chưa đọc được ổ cứng</div>';
+
+        // PC Activity & Top Apps
+        var act = d.activity || {};
+        var pill = getEl('pcStatePill');
+        if (act.isIdle) {
+          pill.className = 'state-pill';
+          pill.textContent = '○ Rảnh ' + Math.max(1, Math.floor((act.idleSec || 0) / 60)) + 'p';
+        } else {
+          pill.className = 'state-pill active';
+          pill.textContent = '● Đang dùng';
+        }
+
+        var fgTxt = act.fgApp ? (act.fgApp + (act.fgTitle ? (' — ' + act.fgTitle) : '')) : 'Màn hình chờ Desktop';
+        getEl('pcFgApp').textContent = 'Đang mở: ' + fgTxt;
+
+        var upTxt = act.uptimeSec ? ('Bật máy: ' + fmtUptime(act.uptimeSec)) : 'Bật máy: --';
+        var procTxt = act.procCount ? (' · ' + act.procCount + ' tiến trình') : '';
+        getEl('pcFgMeta').textContent = upTxt + procTxt;
+
+        var apps = act.topApps || [];
+        var aHtml = '';
+        for (var j = 0; j < apps.length && j < 6; j++) {
+          var ap = apps[j];
+          aHtml +=
+            '<div class="app-row">' +
+              '<div class="app-name">' + escapeHtml(ap.name) +
+                (ap.procs > 1 ? '<span class="app-proc-cnt">(' + ap.procs + ')</span>' : '') +
+              '</div>' +
+              '<div class="app-metrics">' +
+                '<span class="app-cpu">' + Number(ap.cpuPct || 0).toFixed(0) + '% CPU</span>' +
+                '<span class="app-ram">' + fmtRamMB(ap.ramMB) + '</span>' +
+              '</div>' +
+            '</div>';
+        }
+        if (!aHtml) {
+          aHtml = d.psutilAvailable === false
+            ? '<div class="app-row"><div class="app-name">Cài thêm "pip install psutil" trên PC để hiện % CPU, mạng và Top App.</div></div>'
+            : '<div class="app-row"><div class="app-name">Đang thu thập tiến trình...</div></div>';
+        }
+        getEl('pcTopAppsList').innerHTML = aHtml;
+      }
+
+      function fetchPcMonitor() {
+        xhrJson('GET', '/api/pc-monitor', null, function (err, data) {
+          if (err || !data || !data.ok) return;
+          setOnline(true);
+          state.pcData = data;
+          renderPcMonitor();
+        });
+      }
+
+      function triggerAction(btnData, tileEl) {
+        if (tileEl) {
+          tileEl.className += ' pressed';
+          setTimeout(function () {
+            tileEl.className = tileEl.className.replace(' pressed', '');
+          }, 160);
+        }
+        var payload = {
+          type: btnData.type,
+          value: btnData.value,
+          label: btnData.label,
+          pin: state.pin
+        };
+        xhrJson('POST', '/api/action', payload, function (err, data, status) {
+          if (err) {
+            if (status === 401) {
+              openPinModal();
+            } else {
+              setOnline(false);
+            }
+            showToast(err, true);
+            return;
+          }
+          setOnline(true);
+          showToast((data && data.message) || ('Đã chạy: ' + btnData.label), false);
+        });
+      }
+
+      function renderGrid() {
+        var grid = getEl('deckGrid');
+        grid.innerHTML = '';
+        var pages = (state.config && state.config.pages) || [];
+        var page = pages[state.pageIndex];
+        if (!page) return;
+
+        var cols = (state.config && state.config.columns) || 5;
+        var rows = (state.config && state.config.rows) || 3;
+        if (window.innerWidth > 820) {
+          grid.style.gridTemplateColumns = 'repeat(' + cols + ', 1fr)';
+          grid.style.gridTemplateRows = 'repeat(' + rows + ', 1fr)';
+        }
+
+        var buttons = page.buttons || [];
+        for (var i = 0; i < buttons.length; i++) {
+          (function (b) {
+            var accent = b.accent || '#38bdf8';
+            var iconPath = ICONS[b.icon] || ICONS.spark;
+            var tile = document.createElement('div');
+            tile.className = 'tile';
+
+            tile.innerHTML =
+              '<div class="tile-glow" style="background:' + escapeHtml(accent) + ';"></div>' +
+              '<div class="tile-icon-wrap" style="color:' + escapeHtml(accent) + ';">' +
+                '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+                  iconPath +
+                '</svg>' +
+              '</div>' +
+              '<div class="tile-label">' + escapeHtml(b.label || 'Nút') + '</div>' +
+              (b.sub ? '<div class="tile-sub">' + escapeHtml(b.sub) + '</div>' : '');
+
+            tile.onclick = function () {
+              triggerAction(b, tile);
+            };
+            grid.appendChild(tile);
+          })(buttons[i]);
+        }
+      }
+
+      function openPinModal() {
+        getEl('pinModal').className = 'modal-backdrop open';
+        getEl('pinInput').value = '';
+        setTimeout(function () { getEl('pinInput').focus(); }, 100);
+      }
+
+      function closePinModal() {
+        getEl('pinModal').className = 'modal-backdrop';
+      }
+
+      function loadConfig(showNotice) {
+        xhrJson('GET', '/api/config', null, function (err, data) {
+          if (err || !data || !data.config) {
+            setOnline(false);
+            showToast(err || 'Không tải được cấu hình', true);
+            return;
+          }
+          setOnline(true);
+          state.config = data.config;
+          if (state.config.title) {
+            document.title = state.config.title;
+          }
+          if (state.pageIndex >= (state.config.pages || []).length) {
+            state.pageIndex = 0;
+          }
+          var savedTheme = null;
+          try { savedTheme = localStorage.getItem('liquid_deck_theme'); } catch (e) {}
+          applyTheme(savedTheme || state.config.theme || 'tahoe');
+          renderTabs();
+          renderStage();
+          if (state.config.pinRequired && !state.pin) {
+            openPinModal();
+          }
+          if (showNotice) {
+            showToast('Đã đồng bộ cấu hình mới', false);
+          }
+        });
+      }
+
+      function bindEvents() {
+        getEl('themeBtn').onclick = function () {
+          var nextIdx = (state.themeIndex + 1) % THEMES.length;
+          applyTheme(THEMES[nextIdx]);
+          showToast(THEME_NAMES[THEMES[nextIdx]], false);
+        };
+
+        getEl('dimBtn').onclick = function () {
+          var isDim = document.body.className.indexOf('dim-on') >= 0;
+          if (isDim) {
+            document.body.className = document.body.className.replace('dim-on ', '').replace('dim-on', '');
+            showToast('Đã bật sáng bình thường', false);
+          } else {
+            document.body.className = 'dim-on ' + document.body.className;
+            showToast('Chế độ dịu mắt ban đêm', false);
+          }
+        };
+
+        getEl('refreshBtn').onclick = function () {
+          loadConfig(true);
+          if (state.viewMode === 'monitor') {
+            fetchPcMonitor();
+          }
+        };
+
+        getEl('pcTaskMgrBtn').onclick = function () {
+          triggerAction({ type: 'system', value: 'task_manager', label: 'Task Manager' }, null);
+        };
+
+        var dockBtns = document.querySelectorAll('.dock-btn');
+        for (var i = 0; i < dockBtns.length; i++) {
+          (function (el) {
+            el.onclick = function () {
+              triggerAction({
+                type: 'media',
+                value: el.getAttribute('data-media'),
+                label: el.getAttribute('data-label')
+              }, el);
+            };
+          })(dockBtns[i]);
+        }
+
+        getEl('pinSubmit').onclick = function () {
+          var pin = getEl('pinInput').value.replace(/\s+/g, '');
+          xhrJson('POST', '/api/verify-pin', { pin: pin }, function (err) {
+            if (err) {
+              showToast('Mã PIN chưa đúng', true);
+              return;
+            }
+            state.pin = pin;
+            try { localStorage.setItem('liquid_deck_pin', pin); } catch (e) {}
+            closePinModal();
+            showToast('Đã mở khóa kết nối', false);
+          });
+        };
+
+        setInterval(function () {
+          xhrJson('GET', '/api/status', null, function (err) {
+            setOnline(!err);
+          });
+        }, 15000);
+
+        setInterval(function () {
+          if (state.viewMode === 'monitor') {
+            fetchPcMonitor();
+          }
+        }, 2500);
+      }
+
+      updateClock();
+      setInterval(updateClock, 10000);
+      bindEvents();
+      loadConfig(false);
+    })();
+  </script>
+</body>
+</html>

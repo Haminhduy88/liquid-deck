@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản lý nút — LiquidDeck</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #f8fafc;
+      background: radial-gradient(circle at 12% 10%, #1d4ed8 0%, transparent 40%),
+                  radial-gradient(circle at 88% 18%, #7c3aed 0%, transparent 42%),
+                  radial-gradient(circle at 50% 95%, #0891b2 0%, transparent 45%),
+                  #070b18;
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    .glass {
+      background: linear-gradient(145deg, rgba(255,255,255,0.16), rgba(255,255,255,0.07));
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid rgba(255,255,255,0.24);
+      border-radius: 22px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.34), inset 0 1px 0 rgba(255,255,255,0.45);
+    }
+    .header {
+      padding: 18px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .header h1 { margin: 0; font-size: 20px; }
+    .header p { margin: 4px 0 0 0; font-size: 13px; color: rgba(255,255,255,0.72); }
+    .btn {
+      border: 1px solid rgba(255,255,255,0.28);
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn.primary {
+      background: linear-gradient(135deg, rgba(56,189,248,0.65), rgba(139,92,246,0.65));
+      border-color: rgba(255,255,255,0.48);
+    }
+    .btn.danger { background: rgba(239,68,68,0.35); border-color: rgba(248,113,113,0.5); }
+    .settings-row {
+      padding: 16px 20px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: flex-end;
+    }
+    .pin-note {
+      font-size: 12px;
+      color: rgba(255,255,255,0.68);
+      max-width: 340px;
+      line-height: 1.4;
+    }
+    label { display: block; font-size: 12px; color: rgba(255,255,255,0.75); margin-bottom: 5px; }
+    input, select {
+      background: rgba(0,0,0,0.30);
+      border: 1px solid rgba(255,255,255,0.24);
+      color: #fff;
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 13px;
+      outline: none;
+    }
+    .pages-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .tab {
+      padding: 8px 16px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.08);
+      color: rgba(255,255,255,0.78);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .tab.active {
+      background: rgba(255,255,255,0.26);
+      color: #fff;
+      border-color: rgba(255,255,255,0.48);
+    }
+    .list-card { padding: 18px 20px; }
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; font-size: 12px; color: rgba(255,255,255,0.68); padding: 8px 6px; border-bottom: 1px solid rgba(255,255,255,0.16); }
+    td { padding: 8px 6px; border-bottom: 1px solid rgba(255,255,255,0.08); vertical-align: middle; }
+    td input, td select { width: 100%; }
+    .color-in { width: 42px; height: 34px; padding: 2px; }
+    .msg { font-size: 13px; font-weight: 600; color: #34d399; margin-left: 10px; }
+    .msg.err { color: #f87171; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header glass">
+      <div>
+        <h1>Quản lý nút LiquidDeck</h1>
+        <p>Chỉnh sửa xong nhấn <b>Lưu cấu hình</b>, rồi bấm nút Refresh (vòng tròn góc trên phải) trên iPad để cập nhật.</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <a href="/" class="btn" style="text-decoration:none;">Xem trước Deck</a>
+        <button id="saveBtn" class="btn primary">Lưu cấu hình</button>
+        <span id="statusMsg" class="msg"></span>
+      </div>
+    </div>
+
+    <div class="settings-row glass">
+      <div>
+        <label>Tên Deck</label>
+        <input id="cfgTitle" type="text" style="width:160px;">
+      </div>
+      <div>
+        <label>Cột (Columns)</label>
+        <input id="cfgCols" type="number" min="3" max="7" style="width:90px;">
+      </div>
+      <div>
+        <label>Hàng (Rows)</label>
+        <input id="cfgRows" type="number" min="2" max="5" style="width:90px;">
+      </div>
+      <div>
+        <label>Giao diện mặc định</label>
+        <select id="cfgTheme">
+          <option value="tahoe">Tahoe Glass</option>
+          <option value="aurora">Aurora Glass</option>
+          <option value="sunset">Sunset Glass</option>
+          <option value="obsidian">Obsidian Glass</option>
+        </select>
+      </div>
+      <div>
+        <label>Mã PIN (để trống nếu tắt)</label>
+        <input id="cfgPin" type="text" placeholder="Ví dụ: 1234" style="width:140px;">
+      </div>
+      <div class="pin-note">
+        Khuyên đặt mã PIN khi dùng chung Wi-Fi công ty hoặc quán cà phê. Trang <b>/admin</b> này chỉ mở được từ máy tính chạy server (localhost).
+      </div>
+    </div>
+
+    <div id="pagesBar" class="pages-bar"></div>
+
+    <div class="list-card glass">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <label style="margin:0;">Tên trang hiện tại:</label>
+          <input id="pageNameInput" type="text" style="width:200px;">
+        </div>
+        <button id="addBtn" class="btn primary">+ Thêm nút bấm</button>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:15%;">Tên nút</th>
+              <th style="width:14%;">Mô tả phụ</th>
+              <th style="width:14%;">Loại hành động</th>
+              <th style="width:27%;">Giá trị (app/URL/phím tắt)</th>
+              <th style="width:14%;">Biểu tượng</th>
+              <th style="width:7%;">Màu</th>
+              <th style="width:9%;"></th>
+            </tr>
+          </thead>
+          <tbody id="btnRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ICON_OPTIONS = [
+      'globe','folder','cpu','camera','monitor','terminal','sliders','grid','file','lock',
+      'copy','clipboard','undo','layers','spark','play','cloud','mail','code','bag',
+      'video','palette','download','plus','close','refresh','expand','volume','mute',
+      'prev','next','wifi','smile','zoomin','zoomout','search','save'
+    ];
+    let config = null;
+    let currentPage = 0;
+
+    function setMsg(text, isErr) {
+      const el = document.getElementById('statusMsg');
+      el.textContent = text;
+      el.className = 'msg' + (isErr ? ' err' : '');
+      if (text) setTimeout(() => { if (el.textContent === text) el.textContent = ''; }, 3000);
+    }
+
+    function renderSettings() {
+      document.getElementById('cfgTitle').value = config.title || 'LiquidDeck';
+      document.getElementById('cfgCols').value = config.columns || 5;
+      document.getElementById('cfgRows').value = config.rows || 3;
+      document.getElementById('cfgTheme').value = config.theme || 'tahoe';
+      document.getElementById('cfgPin').value = config.pin || '';
+    }
+
+    function renderPagesBar() {
+      const bar = document.getElementById('pagesBar');
+      bar.innerHTML = '';
+      config.pages.forEach((p, idx) => {
+        const b = document.createElement('button');
+        b.className = 'tab' + (idx === currentPage ? ' active' : '');
+        b.textContent = p.name || `Trang ${idx + 1}`;
+        b.onclick = () => { currentPage = idx; renderPagesBar(); renderRows(); };
+        bar.appendChild(b);
+      });
+      const addP = document.createElement('button');
+      addP.className = 'btn';
+      addP.textContent = '+ Thêm trang';
+      addP.onclick = () => {
+        config.pages.push({ id: 'page_' + Date.now(), name: 'Trang mới', buttons: [] });
+        currentPage = config.pages.length - 1;
+        renderPagesBar();
+        renderRows();
+      };
+      bar.appendChild(addP);
+
+      if (config.pages.length > 1) {
+        const delP = document.createElement('button');
+        delP.className = 'btn danger';
+        delP.textContent = 'Xóa trang này';
+        delP.onclick = () => {
+          config.pages.splice(currentPage, 1);
+          currentPage = Math.max(0, currentPage - 1);
+          renderPagesBar();
+          renderRows();
+        };
+        bar.appendChild(delP);
+      }
+    }
+
+    function renderRows() {
+      const page = config.pages[currentPage];
+      document.getElementById('pageNameInput').value = page.name || '';
+      document.getElementById('pageNameInput').oninput = (e) => {
+        page.name = e.target.value;
+        renderPagesBar();
+      };
+
+      const tbody = document.getElementById('btnRows');
+      tbody.innerHTML = '';
+      page.buttons.forEach((btn, idx) => {
+        const tr = document.createElement('tr');
+        const iconOpts = ICON_OPTIONS.map(ic => `<option value="${ic}" ${btn.icon === ic ? 'selected' : ''}>${ic}</option>`).join('');
+        tr.innerHTML = `
+          <td><input type="text" value="${(btn.label || '').replace(/"/g, '&quot;')}"></td>
+          <td><input type="text" value="${(btn.sub || '').replace(/"/g, '&quot;')}"></td>
+          <td>
+            <select>
+              <option value="app" ${btn.type === 'app' ? 'selected' : ''}>App (.exe)</option>
+              <option value="url" ${btn.type === 'url' ? 'selected' : ''}>Mở Web</option>
+              <option value="folder" ${btn.type === 'folder' ? 'selected' : ''}>Mở Thư mục</option>
+              <option value="hotkey" ${btn.type === 'hotkey' ? 'selected' : ''}>Phím tắt</option>
+              <option value="system" ${btn.type === 'system' ? 'selected' : ''}>Hệ thống Win</option>
+              <option value="media" ${btn.type === 'media' ? 'selected' : ''}>Media</option>
+              <option value="cmd" ${btn.type === 'cmd' ? 'selected' : ''}>Lệnh CMD</option>
+            </select>
+          </td>
+          <td><input type="text" value="${(btn.value || '').replace(/"/g, '&quot;')}"></td>
+          <td><select>${iconOpts}</select></td>
+          <td><input class="color-in" type="color" value="${btn.accent || '#38bdf8'}"></td>
+          <td style="text-align:right;"><button class="btn danger" style="padding:6px 10px;">Xóa</button></td>
+        `;
+        const inputs = tr.querySelectorAll('input, select');
+        inputs[0].oninput = e => btn.label = e.target.value;
+        inputs[1].oninput = e => btn.sub = e.target.value;
+        inputs[2].onchange = e => btn.type = e.target.value;
+        inputs[3].oninput = e => btn.value = e.target.value;
+        inputs[4].onchange = e => btn.icon = e.target.value;
+        inputs[5].oninput = e => btn.accent = e.target.value;
+        tr.querySelector('button').onclick = () => {
+          page.buttons.splice(idx, 1);
+          renderRows();
+        };
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById('addBtn').onclick = () => {
+      config.pages[currentPage].buttons.push({
+        label: 'Nút mới',
+        sub: 'Ghi chú',
+        type: 'url',
+        value: 'https://www.google.com',
+        icon: 'spark',
+        accent: '#38bdf8'
+      });
+      renderRows();
+    };
+
+    document.getElementById('saveBtn').onclick = async () => {
+      config.title = document.getElementById('cfgTitle').value.trim() || 'LiquidDeck';
+      config.columns = parseInt(document.getElementById('cfgCols').value, 10) || 5;
+      config.rows = parseInt(document.getElementById('cfgRows').value, 10) || 3;
+      config.theme = document.getElementById('cfgTheme').value;
+      config.pin = document.getElementById('cfgPin').value.trim();
+
+      const res = await fetch('/api/admin/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(config)
+      });
+      const data = await res.json();
+      if (data.ok) setMsg('Đã lưu! Bấm Refresh trên iPad.', false);
+      else setMsg(data.error || 'Lỗi khi lưu', true);
+    };
+
+    (async function init() {
+      const res = await fetch('/api/admin/config');
+      const data = await res.json();
+      if (!data.ok) {
+        setMsg(data.error || 'Không tải được cấu hình', true);
+        return;
+      }
+      config = data.config;
+      renderSettings();
+      renderPagesBar();
+      renderRows();
+    })();
+  </script>
+</body>
+</html>
