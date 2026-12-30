@@ -2,6 +2,13 @@
 
 Biến iPad cũ (chạy được cả **iPad Air 1 · iOS 12.5.7**) thành bảng phím tắt cảm ứng và màn hình theo dõi PC Windows qua Wi-Fi nội bộ. Không cần cài app gì lên iPad, chỉ mở Safari rồi thêm ra màn hình chính là chạy full màn hình.
 
+<p align="center">
+  <img src="assets/hero-desk.jpg" alt="LiquidDeck đặt dưới màn hình trên bàn làm việc" width="48%" />
+  <img src="assets/ui-monitor.jpg" alt="Giao diện Liquid Glass trên iPad Air 1" width="48%" />
+</p>
+
+*Ảnh chụp thực tế trên iPad Air 1 tại bàn làm việc của mình (bản cá nhân mình đang dùng có thêm tab theo dõi AI & máy in 3D; bản Free trên GitHub giữ gọn phần bảng nút bấm cảm ứng + PC Monitor).*
+
 ---
 
 ## Bản Free trên GitHub làm được gì
@@ -65,6 +72,11 @@ Mình thiết kế sẵn bộ khung ốp + chân chống chỉnh góc in 3D đ�
 
 - **Tải file 3MF vỏ & chân chống iPad Air 1:** [iPad Air 1 Case with Adjustable Desk Stand (MakerWorld)](https://makerworld.com/en/models/3970006-ipad-air-1-case-with-adjustable-desk-stand#profileId-4630397)
 - **Các mẫu in 3D khác của mình:** [makerworld.com/en/@HaDuy](https://makerworld.com/en/@HaDuy)
+
+<p align="center">
+  <img src="assets/stand-side.jpg" alt="Khung ốp iPad Air 1 in 3D khoét nút cứng và chân chống chữ U" width="48%" />
+  <img src="assets/stand-angle.jpg" alt="Chân chống chỉnh góc ngả dùng ốc M6" width="48%" />
+</p>
 
 Ae nào **không có máy in 3D** muốn đặt mình in sẵn đủ bộ khung + chân chống + ốc vít gửi tận nhà thì nhắn qua [Fanpage Facebook](https://web.facebook.com/profile.php?id=61585158106964).
 
