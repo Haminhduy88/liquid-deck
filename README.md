@@ -3,11 +3,12 @@
 Biến iPad cũ (chạy được cả **iPad Air 1 · iOS 12.5.7**) thành bảng phím tắt cảm ứng và màn hình theo dõi PC Windows qua Wi-Fi nội bộ. Không cần cài app gì lên iPad, chỉ mở Safari rồi thêm ra màn hình chính là chạy full màn hình.
 
 <p align="center">
-  <img src="assets/hero-desk.jpg" alt="LiquidDeck đặt dưới màn hình trên bàn làm việc" width="48%" />
-  <img src="assets/ui-monitor.jpg" alt="Giao diện Liquid Glass trên iPad Air 1" width="48%" />
+  <img src="assets/hero-desk.jpg" alt="LiquidDeck đặt dưới màn hình trên bàn làm việc" width="32%" />
+  <img src="assets/ui-monitor.jpg" alt="Giao diện Liquid Glass trên iPad Air 1" width="32%" />
+  <img src="assets/ui-robot.jpg" alt="Màn hình khuôn mặt robot trên iPad Air 1" width="32%" />
 </p>
 
-*Ảnh chụp thực tế trên iPad Air 1 tại bàn làm việc của mình (bản cá nhân mình đang dùng có thêm tab theo dõi AI & máy in 3D; bản Free trên GitHub giữ gọn phần bảng nút bấm cảm ứng + PC Monitor).*
+*Ảnh chụp thực tế trên iPad Air 1 tại bàn làm việc của mình (bản cá nhân mình đang dùng có thêm màn hình robot giao việc AI & tab theo dõi máy in 3D; bản Free trên GitHub giữ gọn phần bảng nút bấm cảm ứng + PC Monitor).*
 
 ---
 
