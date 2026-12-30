@@ -304,6 +304,13 @@ class LiquidDeckHandler(BaseHTTPRequestHandler):
         host = (self.headers.get("Host", "") or "").rsplit(":", 1)[0].strip("[]").lower()
         return client_ip in ("127.0.0.1", "::1") and host in ("localhost", "127.0.0.1", "::1", "")
 
+    def is_same_origin(self):
+        # Trang web lạ mở trên cùng máy không được gửi lệnh hay đổi cấu hình
+        origin = self.headers.get("Origin")
+        if not origin:
+            return True
+        return urlparse(origin).netloc.lower() == (self.headers.get("Host", "") or "").strip().lower()
+
     def send_json(self, obj, code=200):
         raw = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
@@ -415,10 +422,17 @@ class LiquidDeckHandler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = parsed.path
 
+        if not self.is_same_origin():
+            self.send_json({"ok": False, "error": "Yêu cầu từ trang khác bị chặn"}, code=403)
+            return
+
         try:
             payload = self.read_json_body()
         except Exception as e:
             self.send_json({"ok": False, "error": "JSON không hợp lệ: " + str(e)}, code=400)
+            return
+        if not isinstance(payload, dict):
+            self.send_json({"ok": False, "error": "JSON không hợp lệ"}, code=400)
             return
 
         if path == "/api/action":
